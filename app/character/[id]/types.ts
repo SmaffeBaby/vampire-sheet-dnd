@@ -1,3 +1,10 @@
+export interface SpecializationPair {
+    id: string; // уникальный id пары
+    ability: string;
+    specialization: string;
+    points: number; // 0–5
+}
+
 export interface CustomAbility {
     label: string;
     value: number;
@@ -34,4 +41,6 @@ export interface CharacterData {
     conscience?: number;
     selfControl?: number;
     courage?: number;
+
+    specializations?: SpecializationPair[];
 }
