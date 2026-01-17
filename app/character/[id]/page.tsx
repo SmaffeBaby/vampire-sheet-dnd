@@ -4,15 +4,15 @@ import { useParams } from "next/navigation";
 
 interface CharacterData {
     id: number;
+    player: string; // автоматически заполняется
     name: string;
+    generation: string;
+    sire: string;
+    nature: string;
+    demeanor: string; // Маска
+    role: string; // Амплуа
     clan: string;
-    age: string;
-    strength: string;
-    dexterity: string;
-    endurance: string;
-    charisma: string;
-    skills: string;
-    image?: string; // поле для фото
+    image?: string;
 }
 
 export default function CharacterPage() {
@@ -20,7 +20,6 @@ export default function CharacterPage() {
     const [character, setCharacter] = useState<CharacterData | null>(null);
     const [loading, setLoading] = useState(true);
 
-    // Загрузка персонажа с сервера
     const fetchCharacter = async () => {
         setLoading(true);
         try {
@@ -30,28 +29,32 @@ export default function CharacterPage() {
             if (char) {
                 setCharacter({
                     id: char.id,
+                    player: char.player ?? "",
                     name: char.name ?? "",
+                    generation: char.generation ?? "",
+                    sire: char.sire ?? "",
+                    nature: char.nature ?? "",
+                    demeanor: char.demeanor ?? "",
+                    role: char.role ?? "",
                     clan: char.clan ?? "",
-                    age: char.age ?? "",
-                    strength: char.strength ?? "",
-                    dexterity: char.dexterity ?? "",
-                    endurance: char.endurance ?? "",
-                    charisma: char.charisma ?? "",
-                    skills: char.skills ?? "",
                     image: char.image ?? "",
                 });
             } else {
-                // Новый персонаж
+                // Если персонаж новый, автоматически заполняем Игрок
+                const savedPlayers = localStorage.getItem("characters");
+                const players = savedPlayers ? JSON.parse(savedPlayers) : [];
+                const currentPlayer = players.find((p: any) => p.id === Number(id))?.name ?? "";
+
                 setCharacter({
                     id: Number(id),
+                    player: currentPlayer, // <-- Авто
                     name: "",
+                    generation: "",
+                    sire: "",
+                    nature: "",
+                    demeanor: "",
+                    role: "",
                     clan: "",
-                    age: "",
-                    strength: "",
-                    dexterity: "",
-                    endurance: "",
-                    charisma: "",
-                    skills: "",
                     image: "",
                 });
             }
@@ -68,7 +71,6 @@ export default function CharacterPage() {
 
     if (loading || !character) return <p className="text-center mt-6">Загрузка...</p>;
 
-    // Обновление персонажа на сервере
     const updateCharacter = async (field: keyof CharacterData, value: string) => {
         const updated = { ...character, [field]: value };
         setCharacter(updated);
@@ -86,7 +88,7 @@ export default function CharacterPage() {
 
     return (
         <main className="min-h-screen bg-gray-900 text-gray-100 p-6">
-            {/* Логотип и заголовок */}
+            {/* Логотип */}
             <section className="flex flex-col items-center mb-6">
                 <img
                     src="/logo/vampire_logo.svg"
@@ -97,125 +99,142 @@ export default function CharacterPage() {
             </section>
 
             <section className="bg-gray-800 p-6 rounded-lg shadow-lg max-w-3xl mx-auto space-y-6">
-                {/* Основная информация */}
-                <div>
-                    <h2 className="text-2xl font-semibold mb-2">Основная информация</h2>
-
-                    {/* Фото персонажа */}
-                    <div className="mb-4">
-                        <h3 className="text-xl font-semibold mb-2">Фото</h3>
-
-                        {/* Показываем фото, если есть */}
-                        {character.image && (
-                            <img
-                                src={character.image}
-                                alt="Фото персонажа"
-                                className="w-48 h-48 object-cover rounded mb-2 border border-gray-600"
+                {/* Фото */}
+                <div className="mb-6">
+                    <h2 className="text-2xl font-semibold mb-2">Фото</h2>
+                    {character.image && (
+                        <img
+                            src={character.image}
+                            alt="Фото персонажа"
+                            className="w-48 h-48 object-cover rounded mb-2 border border-gray-600"
+                        />
+                    )}
+                    <div className="flex gap-2">
+                        <label
+                            className="cursor-pointer px-4 py-2 bg-green-600 hover:bg-green-700 rounded text-white transition">
+                            Выбрать файл
+                            <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    const reader = new FileReader();
+                                    reader.onload = () => {
+                                        updateCharacter("image", reader.result as string);
+                                    };
+                                    reader.readAsDataURL(file);
+                                }}
+                                className="hidden"
                             />
+                        </label>
+
+                        {character.image && (
+                            <button
+                                onClick={() => updateCharacter("image", "")}
+                                className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded text-white transition"
+                            >
+                                Удалить фото
+                            </button>
                         )}
+                    </div>
+                    {/** Игрок */}
+                    <div className="flex items-center gap-4" style={{paddingTop: "30px"}}>
+                        <label className="w-28 font-medium">Игрок:</label>
+                        <input
+                            type="text"
+                            value={character.name ?? ""}
+                            onChange={(e) => updateCharacter("name", e.target.value)}
+                            className="p-2 rounded bg-gray-700 text-gray-100 flex-1"
+                        />
+                    </div>
+                </div>
 
-                        {/* Кнопки управления фото */}
-                        <div className="flex gap-3">
-                            {/* Кнопка загрузки */}
-                            <label className="cursor-pointer px-4 py-2 bg-green-600 hover:bg-green-700 rounded text-white transition">
-                                Выбрать файл
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        if (!file) return;
-                                        const reader = new FileReader();
-                                        reader.onload = () => {
-                                            updateCharacter("image", reader.result as string);
-                                        };
-                                        reader.readAsDataURL(file);
-                                    }}
-                                    className="hidden"
-                                />
-                            </label>
+            </section>
 
-                            {/* Кнопка удаления */}
-                            {character.image && (
-                                <button
-                                    onClick={() => updateCharacter("image", "")}
-                                    className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded text-white transition"
-                                >
-                                    Удалить фото
-                                </button>
-                            )}
+            {/* Основное */}
+            <section className="bg-gray-800 p-6 rounded-lg shadow-lg max-w-3xl mx-auto space-y-6" style={{marginTop: "30px"}} >
+                <div>
+                    <h2 className="text-2xl font-semibold mb-4" >Основное</h2>
+
+                    <div className="grid grid-cols-1 gap-4">
+                        {/** Имя */}
+                        <div className="flex items-center gap-4">
+                            <label className="w-28 font-medium">Имя персонажа:</label>
+                            <input
+                                type="text"
+                                value={character.player ?? ""}
+                                onChange={(e) => updateCharacter("player", e.target.value)}
+                                className="p-2 rounded bg-gray-700 text-gray-100 flex-1"
+                            />
+                        </div>
+
+                        {/** Поколение */}
+                        <div className="flex items-center gap-4">
+                            <label className="w-28 font-medium">Поколение:</label>
+                            <input
+                                type="text"
+                                value={character.generation ?? ""}
+                                onChange={(e) => updateCharacter("generation", e.target.value)}
+                                className="p-2 rounded bg-gray-700 text-gray-100 flex-1"
+                            />
+                        </div>
+
+                        {/** Сир */}
+                        <div className="flex items-center gap-4">
+                            <label className="w-28 font-medium">Сир:</label>
+                            <input
+                                type="text"
+                                value={character.sire ?? ""}
+                                onChange={(e) => updateCharacter("sire", e.target.value)}
+                                className="p-2 rounded bg-gray-700 text-gray-100 flex-1"
+                            />
+                        </div>
+
+                        {/** Натура */}
+                        <div className="flex items-center gap-4">
+                            <label className="w-28 font-medium">Натура:</label>
+                            <input
+                                type="text"
+                                value={character.nature ?? ""}
+                                onChange={(e) => updateCharacter("nature", e.target.value)}
+                                className="p-2 rounded bg-gray-700 text-gray-100 flex-1"
+                            />
+                        </div>
+
+                        {/** Маска */}
+                        <div className="flex items-center gap-4">
+                            <label className="w-28 font-medium">Маска:</label>
+                            <input
+                                type="text"
+                                value={character.demeanor ?? ""}
+                                onChange={(e) => updateCharacter("demeanor", e.target.value)}
+                                className="p-2 rounded bg-gray-700 text-gray-100 flex-1"
+                            />
+                        </div>
+
+                        {/** Амплуа */}
+                        <div className="flex items-center gap-4">
+                            <label className="w-28 font-medium">Амплуа:</label>
+                            <input
+                                type="text"
+                                value={character.role ?? ""}
+                                onChange={(e) => updateCharacter("role", e.target.value)}
+                                className="p-2 rounded bg-gray-700 text-gray-100 flex-1"
+                            />
+                        </div>
+
+                        {/** Клан */}
+                        <div className="flex items-center gap-4">
+                            <label className="w-28 font-medium">Клан:</label>
+                            <input
+                                type="text"
+                                value={character.clan ?? ""}
+                                onChange={(e) => updateCharacter("clan", e.target.value)}
+                                className="p-2 rounded bg-gray-700 text-gray-100 flex-1"
+                            />
                         </div>
                     </div>
-
-
-                    <input
-                        type="text"
-                        placeholder="Имя"
-                        value={character.name ?? ""}
-                        onChange={(e) => updateCharacter("name", e.target.value)}
-                        className="p-2 rounded bg-gray-700 text-gray-100 w-full mb-2"
-                    />
-                    <input
-                        type="text"
-                        placeholder="Клан"
-                        value={character.clan ?? ""}
-                        onChange={(e) => updateCharacter("clan", e.target.value)}
-                        className="p-2 rounded bg-gray-700 text-gray-100 w-full mb-2"
-                    />
-                    <input
-                        type="number"
-                        placeholder="Возраст"
-                        value={character.age ?? ""}
-                        onChange={(e) => updateCharacter("age", e.target.value)}
-                        className="p-2 rounded bg-gray-700 text-gray-100 w-full"
-                    />
-                </div>
-
-                {/* Атрибуты */}
-                <div>
-                    <h2 className="text-2xl font-semibold mb-2">Атрибуты</h2>
-                    <div className="grid grid-cols-2 gap-3">
-                        <input
-                            type="number"
-                            placeholder="Сила"
-                            value={character.strength ?? ""}
-                            onChange={(e) => updateCharacter("strength", e.target.value)}
-                            className="p-2 rounded bg-gray-700 text-gray-100"
-                        />
-                        <input
-                            type="number"
-                            placeholder="Ловкость"
-                            value={character.dexterity ?? ""}
-                            onChange={(e) => updateCharacter("dexterity", e.target.value)}
-                            className="p-2 rounded bg-gray-700 text-gray-100"
-                        />
-                        <input
-                            type="number"
-                            placeholder="Выносливость"
-                            value={character.endurance ?? ""}
-                            onChange={(e) => updateCharacter("endurance", e.target.value)}
-                            className="p-2 rounded bg-gray-700 text-gray-100"
-                        />
-                        <input
-                            type="number"
-                            placeholder="Харизма"
-                            value={character.charisma ?? ""}
-                            onChange={(e) => updateCharacter("charisma", e.target.value)}
-                            className="p-2 rounded bg-gray-700 text-gray-100"
-                        />
-                    </div>
-                </div>
-
-                {/* Навыки */}
-                <div>
-                    <h2 className="text-2xl font-semibold mb-2">Навыки / Способности</h2>
-                    <textarea
-                        placeholder="Например: Скрытность, Магия крови..."
-                        value={character.skills ?? ""}
-                        onChange={(e) => updateCharacter("skills", e.target.value)}
-                        className="w-full p-2 rounded bg-gray-700 text-gray-100"
-                        rows={4}
-                    />
                 </div>
             </section>
         </main>
