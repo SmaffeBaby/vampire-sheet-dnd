@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import PhotoSection from "./sections/PhotoSection";
 import MainSection from "./sections/MainSection";
 import AttributesSection from "./sections/AttributesSection";
+import AbilitiesSection from "./sections/AbilitiesSection";
 import { CharacterData } from "./types";
 
 export default function CharacterPage() {
@@ -97,6 +98,10 @@ export default function CharacterPage() {
 
             {/* Характеристики */}
             <AttributesSection character={character} updateCharacter={updateCharacter} />
+
+            <AttributesSection character={character} updateCharacter={updateCharacter} />
+            <AbilitiesSection character={character} updateCharacter={updateCharacter} />
+
         </main>
     );
 }

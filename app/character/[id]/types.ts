@@ -1,7 +1,15 @@
+// app/character/types.ts
+
+export interface CustomAbility {
+    name: string;
+    value: number;
+}
+
+// Основной тип персонажа
 export interface CharacterData {
     id: number;
-    player: string;
-    name: string;
+    player: string; // имя игрока
+    name: string; // имя персонажа
     generation: string;
     sire: string;
     nature: string;
@@ -10,7 +18,7 @@ export interface CharacterData {
     clan: string;
     image?: string;
 
-    // Атрибуты
+    // Атрибуты (по 5 точек)
     strength?: number;
     dexterity?: number;
     endurance?: number;
@@ -20,15 +28,46 @@ export interface CharacterData {
     perception?: number;
     intelligence?: number;
     wits?: number;
-}
 
-export interface Attribute {
-    key: keyof CharacterData;
-    label: string;
-}
+    // Способности
+    // Таланты
+    athletics?: number;
+    alertness?: number;
+    brawl?: number;
+    intimidation?: number;
+    oratory?: number;
+    leadership?: number;
+    streetwise?: number;
+    subterfuge?: number;
+    sixthSense?: number;
+    empathy?: number;
 
-export interface Block {
-    title: string;
-    maxPoints: number;
-    attributes: Attribute[];
+    // Навыки
+    driving?: number;
+    theft?: number;
+    survival?: number;
+    performance?: number;
+    animalHandling?: number;
+    craft?: number;
+    stealth?: number;
+    shooting?: number;
+    fencing?: number;
+    etiquette?: number;
+
+    // Знания
+    humanities?: number;
+    naturalScience?: number;
+    law?: number;
+    informatics?: number;
+    medicine?: number;
+    occult?: number;
+    politics?: number;
+    investigation?: number;
+    finance?: number;
+    electronics?: number;
+
+    // Кастомные способности по блокам
+    customAbilities?: {
+        [blockTitle: string]: CustomAbility[];
+    };
 }
