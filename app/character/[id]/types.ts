@@ -98,5 +98,23 @@ export interface CharacterData {
     history?: string;
     goals?: string;
 
+    description?: string;
+
+    birthDate?: string;
+    visibleAge?: string;
+    deathDate?: string;
+
+    gender?: string;
+    race?: string;
+
+    hair?: string;
+    eyes?: string;
+
+    height?: string;
+    weight?: string;
+    bodyType?: string;
+
+    nationality?: string;
+
     specializations?: SpecializationPair[];
 }
