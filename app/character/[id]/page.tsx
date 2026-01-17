@@ -18,16 +18,22 @@ export default function CharacterPage() {
             const res = await fetch("/api/characters");
             const data: CharacterData[] = await res.json();
             const char = data.find((c) => c.id === Number(id));
-            if (char) setCharacter({ ...char });
-            else {
+
+            if (char) {
+                // Если персонаж уже есть
+                setCharacter({ ...char });
+            } else {
+                // Новый персонаж: Игрок автоматически
                 const savedPlayers = localStorage.getItem("characters");
                 const players = savedPlayers ? JSON.parse(savedPlayers) : [];
-                const currentPlayer = players.find((p: any) => p.id === Number(id))?.name ?? "";
+                const currentPlayer = players.find((p: any) => p.id === Number(id))?.player
+                    ?? players[players.length - 1]?.player
+                    ?? "";
 
                 setCharacter({
                     id: Number(id),
-                    player: currentPlayer,
-                    name: "",
+                    player: currentPlayer, // автоматически подставляется
+                    name: "",               // имя персонажа пустое
                     generation: "",
                     sire: "",
                     nature: "",
@@ -35,6 +41,7 @@ export default function CharacterPage() {
                     role: "",
                     clan: "",
                     image: "",
+                    // Атрибуты
                     strength: 0,
                     dexterity: 0,
                     endurance: 0,
@@ -47,7 +54,7 @@ export default function CharacterPage() {
                 });
             }
         } catch (err) {
-            console.error(err);
+            console.error("Ошибка при загрузке персонажа:", err);
         } finally {
             setLoading(false);
         }
@@ -62,6 +69,7 @@ export default function CharacterPage() {
     const updateCharacter = async (field: keyof CharacterData, value: string | number) => {
         const updated = { ...character, [field]: value };
         setCharacter(updated);
+
         try {
             await fetch("/api/characters", {
                 method: "POST",
@@ -69,7 +77,7 @@ export default function CharacterPage() {
                 body: JSON.stringify(updated),
             });
         } catch (err) {
-            console.error(err);
+            console.error("Ошибка при сохранении персонажа:", err);
         }
     };
 
@@ -81,8 +89,13 @@ export default function CharacterPage() {
                 <h1 className="text-4xl font-bold mb-6">Лист персонажа</h1>
             </section>
 
+            {/* Фото и Игрок */}
             <PhotoSection character={character} updateCharacter={updateCharacter} />
+
+            {/* Основное */}
             <MainSection character={character} updateCharacter={updateCharacter} />
+
+            {/* Характеристики */}
             <AttributesSection character={character} updateCharacter={updateCharacter} />
         </main>
     );

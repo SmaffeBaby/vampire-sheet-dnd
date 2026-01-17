@@ -5,6 +5,7 @@ import Link from "next/link";
 interface Character {
     id: number;
     name: string;
+    player: string; // Игрок
 }
 
 export default function CharacterListPage() {
@@ -15,10 +16,15 @@ export default function CharacterListPage() {
     // Загружаем персонажей с сервера
     const fetchCharacters = async () => {
         setLoading(true);
-        const res = await fetch("/api/characters");
-        const data = await res.json();
-        setCharacters(data);
-        setLoading(false);
+        try {
+            const res = await fetch("/api/characters");
+            const data: Character[] = await res.json();
+            setCharacters(data);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
     };
 
     useEffect(() => {
@@ -28,21 +34,35 @@ export default function CharacterListPage() {
     // Добавляем нового персонажа через API
     const addCharacter = async () => {
         if (!newName) return;
-        const newChar: Character = { id: Date.now(), name: newName };
-        await fetch("/api/characters", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(newChar),
-        });
-        setNewName("");
-        fetchCharacters();
+
+        const newChar: Character = {
+            id: Date.now(),
+            name: "",          // Имя персонажа оставляем пустым
+            player: newName,   // Игрок автоматически заполняется
+        };
+
+        try {
+            await fetch("/api/characters", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(newChar),
+            });
+            setNewName("");
+            fetchCharacters();
+        } catch (err) {
+            console.error(err);
+        }
     };
 
     // Удаляем персонажа через API
     const deleteCharacter = async (id: number) => {
         if (!confirm("Удалить этого персонажа?")) return;
-        await fetch(`/api/characters?id=${id}`, { method: "DELETE" });
-        fetchCharacters();
+        try {
+            await fetch(`/api/characters?id=${id}`, { method: "DELETE" });
+            fetchCharacters();
+        } catch (err) {
+            console.error(err);
+        }
     };
 
     return (
@@ -56,10 +76,11 @@ export default function CharacterListPage() {
                 <h1 className="text-4xl font-bold mb-6">Персонажи</h1>
             </section>
 
+            {/* Добавление нового персонажа */}
             <div className="mb-6 flex gap-3">
                 <input
                     type="text"
-                    placeholder="Имя нового персонажа"
+                    placeholder="Имя игрока"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                     className="p-2 rounded bg-gray-700 text-gray-100 flex-1"
@@ -72,6 +93,7 @@ export default function CharacterListPage() {
                 </button>
             </div>
 
+            {/* Список персонажей */}
             {loading ? (
                 <p>Загрузка...</p>
             ) : (
@@ -82,7 +104,8 @@ export default function CharacterListPage() {
                                 href={`/character/${char.id}`}
                                 className="block p-3 bg-gray-800 rounded hover:bg-gray-700 transition flex-1"
                             >
-                                {char.name}
+                                {/* Показываем Игрок - (Имя персонажа) */}
+                                {char.player} - ({char.name || "без имени"})
                             </Link>
                             <button
                                 onClick={() => deleteCharacter(char.id)}
