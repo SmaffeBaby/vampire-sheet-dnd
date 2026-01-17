@@ -5,6 +5,17 @@ export interface SpecializationPair {
     points: number; // 0–5
 }
 
+export interface CombatEncounter {
+    id: number;
+    weapon: string;
+    difficulty: string;
+    damage: string;
+    range: string;
+    speed: string;
+    magazine: string;
+    size: string;
+}
+
 export interface CustomAbility {
     label: string;
     value: number;
@@ -122,6 +133,8 @@ export interface CharacterData {
     }[];
 
     propertyEquipment?: { id: number; property: string; equipment: string }[];
+
+    combatEncounters?: CombatEncounter[];
 
     specializations?: SpecializationPair[];
 }

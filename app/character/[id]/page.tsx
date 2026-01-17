@@ -18,6 +18,7 @@ import HistorySection from "./sections/HistorySection";
 import DescriptionSection from "./sections/DescriptionSection";
 import AlliesSection from "./sections/AlliesSection";
 import PropertyEquipmentSection from "./sections/PropertyEquipmentSection";
+import CombatEncountersSection from "./sections/CombatEncountersSection";
 
 
 
@@ -141,6 +142,8 @@ export default function CharacterPage() {
             <AlliesSection character={character} updateCharacter={updateCharacter} />
 
             <PropertyEquipmentSection character={character} updateCharacter={updateCharacter}/>
+
+            <CombatEncountersSection character={character} updateCharacter={updateCharacter}/>
         </main>
     );
 }
