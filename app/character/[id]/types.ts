@@ -77,5 +77,11 @@ export interface CharacterData {
         checked: number;  // 0 или 1
     }[];
 
+    merits?: {
+        id: number;       // уникальный идентификатор
+        name: string;     // название
+        cost: string;     // цена
+    }[];
+
     specializations?: SpecializationPair[];
 }
