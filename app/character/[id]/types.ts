@@ -61,5 +61,15 @@ export interface CharacterData {
         spentLimit: string; // текстовое поле
     };
 
+    health?: {
+        bruised: number;        // Помят
+        lightWounded: number;   // Легко ранен (-1)
+        wounded: number;        // Ранен (-1)
+        seriouslyWounded: number; // Серьезно ранен (-2)
+        badlyWounded: number;   // Тяжело ранен (-2)
+        veryBad: number;        // Совсем плох (-5)
+        incapacitated: number;  // Невоеспособен
+    };
+
     specializations?: SpecializationPair[];
 }
