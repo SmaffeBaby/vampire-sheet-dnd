@@ -95,5 +95,8 @@ export interface CharacterData {
         level: string;    // уровень ритуала
     }[];
 
+    history?: string;
+    goals?: string;
+
     specializations?: SpecializationPair[];
 }
