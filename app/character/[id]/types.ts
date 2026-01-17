@@ -116,5 +116,10 @@ export interface CharacterData {
 
     nationality?: string;
 
+    allies?: {
+        id: number;
+        name: string;
+    }[];
+
     specializations?: SpecializationPair[];
 }

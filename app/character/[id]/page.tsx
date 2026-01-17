@@ -16,6 +16,7 @@ import OtherParamsSection from "./sections/OtherParamsSection";
 import RitualsSection from "./sections/RitualsSection";
 import HistorySection from "./sections/HistorySection";
 import DescriptionSection from "./sections/DescriptionSection";
+import AlliesSection from "./sections/AlliesSection";
 
 
 
@@ -135,6 +136,9 @@ export default function CharacterPage() {
             <HistorySection character={character} updateCharacter={updateCharacter} />
 
             <DescriptionSection character={character} updateCharacter={updateCharacter} />
+
+            <AlliesSection character={character} updateCharacter={updateCharacter} />
+
 
         </main>
     );
