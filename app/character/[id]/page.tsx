@@ -12,6 +12,7 @@ interface CharacterData {
     endurance: string;
     charisma: string;
     skills: string;
+    image?: string; // поле для фото
 }
 
 export default function CharacterPage() {
@@ -27,7 +28,6 @@ export default function CharacterPage() {
             const data: CharacterData[] = await res.json();
             const char = data.find((c) => c.id === Number(id));
             if (char) {
-                // Гарантируем, что все поля определены
                 setCharacter({
                     id: char.id,
                     name: char.name ?? "",
@@ -38,9 +38,10 @@ export default function CharacterPage() {
                     endurance: char.endurance ?? "",
                     charisma: char.charisma ?? "",
                     skills: char.skills ?? "",
+                    image: char.image ?? "",
                 });
             } else {
-                // Если персонаж не найден, создаём пустой
+                // Новый персонаж
                 setCharacter({
                     id: Number(id),
                     name: "",
@@ -51,6 +52,7 @@ export default function CharacterPage() {
                     endurance: "",
                     charisma: "",
                     skills: "",
+                    image: "",
                 });
             }
         } catch (err) {
@@ -73,7 +75,7 @@ export default function CharacterPage() {
 
         try {
             await fetch("/api/characters", {
-                method: "POST", // обновление или добавление
+                method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(updated),
             });
@@ -84,6 +86,7 @@ export default function CharacterPage() {
 
     return (
         <main className="min-h-screen bg-gray-900 text-gray-100 p-6">
+            {/* Логотип и заголовок */}
             <section className="flex flex-col items-center mb-6">
                 <img
                     src="/logo/vampire_logo.svg"
@@ -97,6 +100,54 @@ export default function CharacterPage() {
                 {/* Основная информация */}
                 <div>
                     <h2 className="text-2xl font-semibold mb-2">Основная информация</h2>
+
+                    {/* Фото персонажа */}
+                    <div className="mb-4">
+                        <h3 className="text-xl font-semibold mb-2">Фото</h3>
+
+                        {/* Показываем фото, если есть */}
+                        {character.image && (
+                            <img
+                                src={character.image}
+                                alt="Фото персонажа"
+                                className="w-48 h-48 object-cover rounded mb-2 border border-gray-600"
+                            />
+                        )}
+
+                        {/* Кнопки управления фото */}
+                        <div className="flex gap-3">
+                            {/* Кнопка загрузки */}
+                            <label className="cursor-pointer px-4 py-2 bg-green-600 hover:bg-green-700 rounded text-white transition">
+                                Выбрать файл
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (!file) return;
+                                        const reader = new FileReader();
+                                        reader.onload = () => {
+                                            updateCharacter("image", reader.result as string);
+                                        };
+                                        reader.readAsDataURL(file);
+                                    }}
+                                    className="hidden"
+                                />
+                            </label>
+
+                            {/* Кнопка удаления */}
+                            {character.image && (
+                                <button
+                                    onClick={() => updateCharacter("image", "")}
+                                    className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded text-white transition"
+                                >
+                                    Удалить фото
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+
                     <input
                         type="text"
                         placeholder="Имя"
