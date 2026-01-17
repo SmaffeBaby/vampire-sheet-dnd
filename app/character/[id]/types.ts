@@ -42,5 +42,24 @@ export interface CharacterData {
     selfControl?: number;
     courage?: number;
 
+    humanityPath?: {
+        text: string;
+        dots: number; // 0-10
+        pillar: {
+            text: string;
+            value: number;
+        };
+    };
+
+    will?: {
+        dots: number; // 0-10
+        squares: number; // 0-10
+    };
+
+    bloodPool?: {
+        squares: number[]; // массив из 20, 0 или 1
+        spentLimit: string; // текстовое поле
+    };
+
     specializations?: SpecializationPair[];
 }
