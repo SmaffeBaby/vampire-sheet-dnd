@@ -71,5 +71,11 @@ export interface CharacterData {
         incapacitated: number;  // Невоеспособен
     };
 
+    weaknesses?: {
+        id: number;       // уникальный идентификатор
+        name: string;     // название слабости
+        checked: number;  // 0 или 1
+    }[];
+
     specializations?: SpecializationPair[];
 }

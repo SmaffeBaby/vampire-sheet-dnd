@@ -10,6 +10,8 @@ import AdvantagesSection from "./sections/AdvantagesSection";
 import SpecializationsSection from "./sections/SpecializationsSection";
 import UnnamedSection from "./sections/UnnamedSection";
 import HealthSection from "./sections/HealthSection";
+import WeaknessSection from "./sections/WeaknessSection";
+
 import { CharacterData } from "./types";
 
 export default function CharacterPage() {
@@ -114,6 +116,8 @@ export default function CharacterPage() {
             <UnnamedSection character={character} updateCharacter={updateCharacter} />
 
             <HealthSection character={character} updateCharacter={updateCharacter} />
+
+            <WeaknessSection character={character} updateCharacter={updateCharacter} />
 
         </main>
     );
