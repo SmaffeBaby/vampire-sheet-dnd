@@ -67,10 +67,9 @@ export default function CharacterPage() {
 
     if (!character || loading) return <p className="text-center mt-6">Загрузка...</p>;
 
-    const updateCharacter = async (field: keyof CharacterData, value: string | number) => {
+    const updateCharacter = async (field: keyof CharacterData | string, value: any) => {
         const updated = { ...character, [field]: value };
         setCharacter(updated);
-
         try {
             await fetch("/api/characters", {
                 method: "POST",
@@ -78,9 +77,10 @@ export default function CharacterPage() {
                 body: JSON.stringify(updated),
             });
         } catch (err) {
-            console.error("Ошибка при сохранении персонажа:", err);
+            console.error(err);
         }
     };
+
 
     return (
         <main className="min-h-screen bg-gray-900 text-gray-100 p-6">
