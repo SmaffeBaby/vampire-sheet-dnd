@@ -6,6 +6,7 @@ import PhotoSection from "./sections/PhotoSection";
 import MainSection from "./sections/MainSection";
 import AttributesSection from "./sections/AttributesSection";
 import AbilitiesSection from "./sections/AbilitiesSection";
+import AdvantagesSection from "./sections/AdvantagesSection";
 import { CharacterData } from "./types";
 
 export default function CharacterPage() {
@@ -101,6 +102,9 @@ export default function CharacterPage() {
 
             <AttributesSection character={character} updateCharacter={updateCharacter} />
             <AbilitiesSection character={character} updateCharacter={updateCharacter} />
+
+            <AbilitiesSection character={character} updateCharacter={updateCharacter} />
+            <AdvantagesSection character={character} updateCharacter={updateCharacter} />
 
         </main>
     );

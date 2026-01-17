@@ -28,4 +28,10 @@ export interface CharacterData {
 
     // Способности
     customAbilities?: Record<string, CustomAbility[]>; // ключ — блок (Таланты/Навыки/Знания)
+
+    disciplines?: { key: string; label: string; value?: number }[];
+    bioFacts?: { key: string; label: string; value?: number }[];
+    conscience?: number;
+    selfControl?: number;
+    courage?: number;
 }
