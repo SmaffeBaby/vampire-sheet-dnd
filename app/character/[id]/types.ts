@@ -89,5 +89,11 @@ export interface CharacterData {
         value: number;     // количество заполненных кружков (0–5)
     }[];
 
+    rituals?: {
+        id: number;       // уникальный идентификатор
+        name: string;     // название ритуала
+        level: string;    // уровень ритуала
+    }[];
+
     specializations?: SpecializationPair[];
 }

@@ -13,6 +13,7 @@ import HealthSection from "./sections/HealthSection";
 import WeaknessSection from "./sections/WeaknessSection";
 import MeritsSection from "./sections/MeritsSection";
 import OtherParamsSection from "./sections/OtherParamsSection";
+import RitualsSection from "./sections/RitualsSection";
 
 import { CharacterData } from "./types";
 
@@ -124,6 +125,8 @@ export default function CharacterPage() {
             <MeritsSection character={character} updateCharacter={updateCharacter} />
 
             <OtherParamsSection character={character} updateCharacter={updateCharacter} />
+
+            <RitualsSection character={character} updateCharacter={updateCharacter} />
 
         </main>
     );
