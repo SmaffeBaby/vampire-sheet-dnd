@@ -83,5 +83,11 @@ export interface CharacterData {
         cost: string;     // цена
     }[];
 
+    otherParams?: {
+        id: number;        // уникальный идентификатор
+        name: string;      // название поля
+        value: number;     // количество заполненных кружков (0–5)
+    }[];
+
     specializations?: SpecializationPair[];
 }
