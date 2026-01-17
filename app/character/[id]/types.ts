@@ -121,5 +121,7 @@ export interface CharacterData {
         name: string;
     }[];
 
+    propertyEquipment?: { id: number; property: string; equipment: string }[];
+
     specializations?: SpecializationPair[];
 }

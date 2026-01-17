@@ -17,6 +17,7 @@ import RitualsSection from "./sections/RitualsSection";
 import HistorySection from "./sections/HistorySection";
 import DescriptionSection from "./sections/DescriptionSection";
 import AlliesSection from "./sections/AlliesSection";
+import PropertyEquipmentSection from "./sections/PropertyEquipmentSection";
 
 
 
@@ -139,7 +140,7 @@ export default function CharacterPage() {
 
             <AlliesSection character={character} updateCharacter={updateCharacter} />
 
-
+            <PropertyEquipmentSection character={character} updateCharacter={updateCharacter}/>
         </main>
     );
 }
