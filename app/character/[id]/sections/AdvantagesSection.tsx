@@ -5,7 +5,7 @@ import { CharacterData } from "../types";
 interface Advantage {
     key: string;
     label: string;
-    value?: number; // Для очков
+    value?: number;
 }
 
 interface Block {
@@ -21,16 +21,8 @@ interface AdvantagesSectionProps {
 
 export default function AdvantagesSection({ character, updateCharacter }: AdvantagesSectionProps) {
     const initialBlocks: Block[] = [
-        {
-            title: "Дисциплины",
-            maxPoints: 3,
-            attributes: character.disciplines || [],
-        },
-        {
-            title: "Факты биографии",
-            maxPoints: 5,
-            attributes: character.bioFacts || [],
-        },
+        { title: "Дисциплины", maxPoints: 3, attributes: character.disciplines || [] },
+        { title: "Факты биографии", maxPoints: 5, attributes: character.bioFacts || [] },
         {
             title: "Добродетели",
             maxPoints: 7,
@@ -80,15 +72,13 @@ export default function AdvantagesSection({ character, updateCharacter }: Advant
         if (block.title === "Дисциплины") updateCharacter("disciplines", attributes);
         else if (block.title === "Факты биографии") updateCharacter("bioFacts", attributes);
         else if (block.title === "Добродетели") {
-            attributes.forEach(a => {
-                updateCharacter(a.key as keyof CharacterData, a.value || 0);
-            });
+            attributes.forEach(a => updateCharacter(a.key as keyof CharacterData, a.value || 0));
         }
     };
 
     return (
-        <section className="bg-gray-800 p-6 rounded-lg shadow-lg max-w-3xl mx-auto space-y-6 mt-6">
-            <h2 className="text-2xl font-semibold mb-4">Преимущества</h2>
+        <section className="bg-gray-800 p-4 sm:p-6 rounded-lg shadow-lg max-w-3xl mx-auto space-y-6 mt-6">
+            <h2 className="text-xl sm:text-2xl font-semibold mb-2 sm:mb-4 text-center sm:text-left">Преимущества</h2>
 
             {blocks.map((block, blockIndex) => {
                 const totalUsed = block.attributes.reduce((sum, a) => sum + (a.value || 0), 0);
@@ -96,14 +86,17 @@ export default function AdvantagesSection({ character, updateCharacter }: Advant
 
                 return (
                     <div key={block.title} className="mb-6">
-                        <h3 className="font-semibold mb-2">
+                        <h3 className="font-semibold mb-2 text-center sm:text-left">
                             {block.title} (Использовано: {totalUsed}, Осталось: {remaining})
                         </h3>
 
                         <div className="space-y-2">
                             {block.attributes.map((attr) => (
-                                <div key={attr.key} className="flex items-center gap-2">
-                                    {/* Редактируемое название для кастомных пунктов, для фиксированных просто текст */}
+                                <div
+                                    key={attr.key}
+                                    className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 bg-gray-700 p-2 rounded"
+                                >
+                                    {/* Название */}
                                     {attr.key.startsWith("custom-") ? (
                                         <input
                                             type="text"
@@ -116,18 +109,20 @@ export default function AdvantagesSection({ character, updateCharacter }: Advant
                                                 setBlocks(newBlocks);
                                                 saveBlock(blockIndex, newBlocks[blockIndex].attributes);
                                             }}
-                                            className="w-48 p-1 rounded bg-gray-700 text-gray-100"
+                                            className="w-full sm:w-48 p-1 rounded bg-gray-600 text-gray-100"
                                         />
                                     ) : (
-                                        <label className="w-48">{attr.label}:</label>
+                                        <label className="w-full sm:w-48">{attr.label}:</label>
                                     )}
 
                                     {/* Кружки */}
-                                    <div className="flex gap-1">
+                                    <div className="flex gap-2 justify-start sm:justify-center mt-1 sm:mt-0">
                                         {[...Array(5)].map((_, i) => (
                                             <div
                                                 key={i}
-                                                className={`w-6 h-6 rounded-full cursor-pointer border border-gray-500 ${i < (attr.value || 0) ? "bg-green-500" : "bg-gray-700"}`}
+                                                className={`w-8 h-8 sm:w-6 sm:h-6 rounded-full cursor-pointer border border-gray-500 ${
+                                                    i < (attr.value || 0) ? "bg-green-500" : "bg-gray-600"
+                                                }`}
                                                 onClick={() => handleUpdateValue(blockIndex, attr.key, i + 1)}
                                             />
                                         ))}
@@ -137,20 +132,20 @@ export default function AdvantagesSection({ character, updateCharacter }: Advant
                                     {attr.key.startsWith("custom-") && block.title !== "Добродетели" && (
                                         <button
                                             onClick={() => handleRemoveCustom(blockIndex, attr.key)}
-                                            className="ml-2 px-2 py-1 bg-red-600 hover:bg-red-700 rounded text-white"
+                                            className="mt-1 sm:mt-0 sm:ml-auto px-2 py-1 bg-red-600 hover:bg-red-700 rounded text-white"
                                         >
                                             Удалить
                                         </button>
                                     )}
                                 </div>
                             ))}
-
                         </div>
 
+                        {/* Добавить пункт */}
                         {block.title !== "Добродетели" && (
                             <button
                                 onClick={() => handleAddCustom(blockIndex)}
-                                className="mt-2 px-3 py-1 bg-green-600 hover:bg-green-700 rounded text-white"
+                                className="mt-2 w-full sm:w-auto px-3 py-1 bg-green-600 hover:bg-green-700 rounded text-white"
                             >
                                 Добавить пункт
                             </button>
