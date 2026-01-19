@@ -20,6 +20,9 @@ import AlliesSection from "./sections/AlliesSection";
 import PropertyEquipmentSection from "./sections/PropertyEquipmentSection";
 import CombatEncountersSection from "./sections/CombatEncountersSection";
 
+
+import { generateCharacterPdf } from "./utils/generateCharacterPdf";
+
 import { CharacterData } from "./types";
 
 export default function CharacterPage() {
@@ -126,9 +129,16 @@ export default function CharacterPage() {
     return (
         <main className="min-h-screen bg-gray-900 text-gray-100 p-4">
             <section className="flex flex-col items-center mb-6">
-                <img src="/logo/vampire_logo.svg" alt="Vampire Logo" className="w-70 h-auto mb-4" />
+                <img src="/logo/vampire_logo.svg" alt="Vampire Logo" className="w-70 h-auto mb-4"/>
                 <h1 className="text-4xl font-bold mb-6">Лист персонажа</h1>
             </section>
+
+            <button
+                onClick={() => generateCharacterPdf(character)}
+                className="mt-2 px-4 py-2 bg-red-600 hover:bg-red-700 rounded text-white"
+            >
+                Скачать PDF
+            </button>
 
             {/* Гамбургер меню для телефона */}
             <div className="md:hidden mb-4">
@@ -143,7 +153,10 @@ export default function CharacterPage() {
                         {tabs.map((tab) => (
                             <button
                                 key={tab.id}
-                                onClick={() => { setActiveTab(tab.id); setMobileMenuOpen(false); }}
+                                onClick={() => {
+                                    setActiveTab(tab.id);
+                                    setMobileMenuOpen(false);
+                                }}
                                 className={`px-4 py-2 text-left rounded ${
                                     activeTab === tab.id ? "bg-red-600 text-white" : "bg-gray-700 hover:bg-gray-600 text-gray-100"
                                 }`}
