@@ -74,11 +74,28 @@ export async function generateCharacterPdf(c: CharacterData) {
 
     // ====== Основная информация ======
     doc.setFontSize(12);
-    doc.text(`Имя: ${c.name || "-"}`, 10, y);
-    doc.text(`Игрок: ${c.player || "-"}`, 10, y + 6);
-    doc.text(`Клан: ${c.clan || "-"}`, 110, y);
-    doc.text(`Поколение: ${c.generation || "-"}`, 110, y + 6);
-    y += 14;
+
+// Список полей для вывода
+    const mainFields: { label: string; key: keyof CharacterData; x: number; yOffset: number }[] = [
+        { label: "Имя", key: "name", x: 10, yOffset: 0 },
+        { label: "Игрок", key: "player", x: 10, yOffset: 6 },
+        { label: "Клан", key: "clan", x: 110, yOffset: 0 },
+        { label: "Поколение", key: "generation", x: 110, yOffset: 6 },
+        { label: "Сир", key: "sire", x: 10, yOffset: 12 },
+        { label: "Натура", key: "nature", x: 110, yOffset: 12 },
+        { label: "Маска", key: "demeanor", x: 10, yOffset: 18 },
+        { label: "Амплуа", key: "role", x: 110, yOffset: 18 },
+    ];
+
+// Выводим все поля
+    for (const field of mainFields) {
+        const value = c[field.key] ?? "-";
+        doc.text(`${field.label}: ${value}`, field.x, y + field.yOffset);
+    }
+
+// Смещаем y под блок
+    y += 26; // максимальный yOffset + небольшой отступ
+
 
     y = sectionTitle(doc, "ХАРАКТЕРИСТИКИ", y);
 
@@ -140,7 +157,6 @@ export async function generateCharacterPdf(c: CharacterData) {
     if (c.customAbilities || c.customAbilities === undefined) {
         y = sectionTitle(doc, "СПОСОБНОСТИ", y);
 
-        // Список блоков и их maxPoints
         const abilityBlocks: { title: string; maxPoints: number; keys: string[] }[] = [
             { title: "Таланты", maxPoints: 13, keys: ["athletics","alertness","brawl","intimidation","oratory","leadership","streetwise","subterfuge","sixthSense","empathy"] },
             { title: "Навыки", maxPoints: 9, keys: ["drive","stealth","survival","performance","animalHandling","craft","sneak","shooting","fencing","etiquette"] },
@@ -148,23 +164,40 @@ export async function generateCharacterPdf(c: CharacterData) {
         ];
 
         for (const block of abilityBlocks) {
-            // Динамически получаем значения из c
             const attributes = block.keys
-                .map(key => ({ label: key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()), value: (c as any)[key] ?? 0 }))
-                .filter(a => a.value !== undefined); // оставляем только существующие
+                .map(key => ({
+                    label: key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()),
+                    value: (c as any)[key] ?? 0
+                }))
+                .filter(a => a.value !== undefined);
 
+            const customList = c.customAbilities?.[block.title] || [];
+            const totalItems = attributes.length + customList.length;
+
+            // ====== Рассчитываем примерную высоту блока ======
+            let estimatedHeight = 6 + totalItems * 5 + 4; // заголовок + строки + отступ
+
+            // Если это блок Знания — два столбца, высота ~ половина количества
+            if (block.title === "Знания") {
+                estimatedHeight = 6 + Math.ceil(attributes.length / 2) * 5 + customList.length * 5 + 4;
+            }
+
+            // ====== Перенос на новую страницу, если не помещается ======
+            if (y + estimatedHeight > 280) { // нижний предел
+                doc.addPage();
+                y = 10;
+            }
+
+            // ====== Заголовок блока ======
             const totalUsed = attributes.reduce((acc, a) => acc + (a.value ?? 0), 0) +
-                ((c.customAbilities?.[block.title]?.reduce((acc, c) => acc + (c.value ?? 0), 0)) ?? 0);
-
+                (customList.reduce((acc, c) => acc + (c.value ?? 0), 0) ?? 0);
             const remaining = block.maxPoints - totalUsed;
-
             doc.setFont("DejaVuSans", "normal");
             doc.setFontSize(12);
             doc.text(`${block.title} (Использовано: ${totalUsed}, Осталось: ${remaining})`, 12, y);
             y += 6;
 
-            // Если блок Знания — делаем два столбца
-            // ====== Знания с переносом ======
+            // ====== Рисуем блок ======
             if (block.title === "Знания") {
                 const mid = Math.ceil(attributes.length / 2);
                 const left = attributes.slice(0, mid);
@@ -173,12 +206,6 @@ export async function generateCharacterPdf(c: CharacterData) {
                 const startXRight = 100;
 
                 for (let i = 0; i < mid; i++) {
-                    // Перед отрисовкой проверяем низ страницы
-                    if (y > 280) {
-                        doc.addPage();
-                        y = 10;
-                    }
-
                     const l = left[i];
                     const r = right[i];
                     doc.text(`${l.label}: ${l.value}`, startXLeft, y);
@@ -186,27 +213,15 @@ export async function generateCharacterPdf(c: CharacterData) {
                     y += 5;
                 }
 
-                // кастомные пункты для Знаний
-                const customList = c.customAbilities?.[block.title] || [];
                 for (const custom of customList) {
-                    // проверка низа страницы
-                    if (y > 280) {
-                        doc.addPage();
-                        y = 10;
-                    }
                     doc.text(`${custom.label}: ${custom.value}`, 14, y);
                     y += 5;
                 }
-            }
-            else {
-                // Обычные блоки (Таланты и Навыки)
+            } else {
                 for (const attr of attributes) {
                     doc.text(`${attr.label}: ${attr.value}`, 14, y);
                     y += 5;
                 }
-
-                // кастомные пункты
-                const customList = c.customAbilities?.[block.title] || [];
                 for (const custom of customList) {
                     doc.text(`${custom.label}: ${custom.value}`, 14, y);
                     y += 5;
@@ -216,6 +231,7 @@ export async function generateCharacterPdf(c: CharacterData) {
             y += 4; // отступ после блока
         }
     }
+
 
 
 
