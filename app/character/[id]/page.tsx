@@ -133,13 +133,6 @@ export default function CharacterPage() {
                 <h1 className="text-4xl font-bold mb-6">Лист персонажа</h1>
             </section>
 
-            <button
-                onClick={() => generateCharacterPdf(character)}
-                className="mt-2 px-4 py-2 bg-red-600 hover:bg-red-700 rounded text-white"
-            >
-                Скачать PDF
-            </button>
-
             {/* Гамбургер меню для телефона */}
             <div className="md:hidden mb-4">
                 <button
