@@ -5,6 +5,29 @@ export interface SpecializationPair {
     points: number; // 0–5
 }
 
+export interface Attribute {
+    key: keyof Pick<
+        CharacterData,
+        | "strength"
+        | "dexterity"
+        | "endurance"
+        | "charisma"
+        | "manipulation"
+        | "appearance"
+        | "perception"
+        | "intelligence"
+        | "wits"
+    >;
+    label: string;
+}
+
+// Тип для блока атрибутов
+export interface Block {
+    title: string;
+    maxPoints: number;
+    attributes: Attribute[];
+}
+
 export interface CombatEncounter {
     id: number;
     weapon: string;
