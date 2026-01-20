@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { CharacterData, CustomAbility } from "../types";
 
 interface Attribute {
@@ -70,10 +70,15 @@ export default function AbilitiesSection({ character, updateCharacter }: Abiliti
         },
     ];
 
-    // Кастомные пункты
-    const [customAbilities, setCustomAbilities] = useState<Record<string, CustomAbility[]>>(
-        character.customAbilities || {}
-    );
+    // ---------- state для кастомных способностей ----------
+    const [customAbilities, setCustomAbilities] = useState<Record<string, CustomAbility[]>>({});
+
+    // Синхронизируем с пропсом character.customAbilities при загрузке
+    useEffect(() => {
+        if (character.customAbilities) {
+            setCustomAbilities(character.customAbilities);
+        }
+    }, [character.customAbilities]);
 
     const updateCustom = (blockTitle: string, index: number, newVal: number) => {
         const list = [...(customAbilities[blockTitle] || [])];
