@@ -1,9 +1,14 @@
 "use client";
-import { CharacterData } from "../types";
+import { CharacterData as BaseCharacterData } from "../types";
 
 interface Ally {
     id: number;
     name: string;
+}
+
+// Расширяем CharacterData, чтобы добавить allies
+export interface CharacterData extends BaseCharacterData {
+    allies?: Ally[];
 }
 
 interface AlliesSectionProps {

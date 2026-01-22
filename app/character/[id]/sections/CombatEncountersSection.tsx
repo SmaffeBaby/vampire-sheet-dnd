@@ -13,11 +13,12 @@ interface CombatEncounter {
 }
 
 interface Props {
-    character: CharacterData;
-    updateCharacter: (field: keyof CharacterData, value: any) => void;
+    character: CharacterData & { combatEncounters?: CombatEncounter[] }; // Добавлено опциональное поле
+    updateCharacter: (field: keyof CharacterData | "combatEncounters", value: any) => void;
 }
 
 export default function CombatEncountersSection({ character, updateCharacter }: Props) {
+    // Используем пустой массив, если combatEncounters нет
     const encounters: CombatEncounter[] = character.combatEncounters ?? [];
 
     const addEncounter = () => {

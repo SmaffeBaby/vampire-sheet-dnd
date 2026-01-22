@@ -41,3 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /.idea/vcs.xml
+/.idea/sshConfigs.xml
+/.idea/deployment.xml
+/.idea/webServers.xml

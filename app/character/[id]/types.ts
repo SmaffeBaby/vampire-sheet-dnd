@@ -1,31 +1,42 @@
+// ===== Атрибуты =====
+export type AttributeKey =
+    | "strength"
+    | "dexterity"
+    | "endurance"
+    | "charisma"
+    | "manipulation"
+    | "appearance"
+    | "perception"
+    | "intelligence"
+    | "wits";
+
+export type AttributeBlockId = "physical" | "social" | "mental";
+
+export interface AttributeBlock {
+    id: AttributeBlockId;
+    title: string;
+    attributes: {
+        key: AttributeKey;
+        label: string;
+    }[];
+}
+
+export interface PropertyEquipmentPair {
+    id: number;
+    property: string;
+    equipment: string;
+}
+
 export interface SpecializationPair {
-    id: string; // уникальный id пары
+    id: string;
     ability: string;
     specialization: string;
     points: number; // 0–5
 }
 
-export interface Attribute {
-    key: keyof Pick<
-        CharacterData,
-        | "strength"
-        | "dexterity"
-        | "endurance"
-        | "charisma"
-        | "manipulation"
-        | "appearance"
-        | "perception"
-        | "intelligence"
-        | "wits"
-    >;
-    label: string;
-}
-
-// Тип для блока атрибутов
-export interface Block {
-    title: string;
-    maxPoints: number;
-    attributes: Attribute[];
+export interface Ally {
+    id: number;
+    name: string;
 }
 
 export interface CombatEncounter {
@@ -39,11 +50,20 @@ export interface CombatEncounter {
     size: string;
 }
 
+
+
+
+// ======================
+// Пользовательские способности
+// ======================
 export interface CustomAbility {
     label: string;
-    value: number;
+    value: number; // 0–3
 }
 
+// ======================
+// Персонаж
+// ======================
 export interface CharacterData {
     id: number;
     player: string;
@@ -56,7 +76,9 @@ export interface CharacterData {
     clan: string;
     image?: string;
 
-    // Атрибуты
+    // ======================
+    // Атрибуты (минимум 1)
+    // ======================
     strength?: number;
     dexterity?: number;
     endurance?: number;
@@ -67,97 +89,147 @@ export interface CharacterData {
     intelligence?: number;
     wits?: number;
 
-    // Способности
-    customAbilities?: Record<string, CustomAbility[]>; // ключ — блок (Таланты/Навыки/Знания)
+    // Приоритет атрибутов (ДОП. очки)
+    attributePriority?: {
+        physical: 7 | 5 | 3;
+        social: 7 | 5 | 3;
+        mental: 7 | 5 | 3;
+    };
 
+    // ======================
+    // Таланты (максимум 3 на один пункт, всего блок 13/9/5)
+    // ======================
+    athletics?: number;
+    alertness?: number;
+    brawl?: number;
+    intimidation?: number;
+    oratory?: number;
+    leadership?: number;
+    streetwise?: number;
+    subterfuge?: number;
+    sixthSense?: number;
+    empathy?: number;
+
+    // ======================
+    // Навыки (максимум 3 на один пункт, всего блок 13/9/5)
+    // ======================
+    drive?: number;
+    stealth?: number;
+    survival?: number;
+    performance?: number;
+    animalHandling?: number;
+    craft?: number;
+    sneak?: number;
+    shooting?: number;
+    fencing?: number;
+    etiquette?: number;
+
+    // ======================
+    // Знания (максимум 3 на один пункт, всего блок 13/9/5)
+    // ======================
+    humanities?: number;
+    naturalSciences?: number;
+    law?: number;
+    informatics?: number;
+    medicine?: number;
+    occult?: number;
+    politics?: number;
+    investigation?: number;
+    finance?: number;
+    electronics?: number;
+
+    // ======================
+    // Пользовательские способности
+    // ======================
+    customAbilities?: Record<string, CustomAbility[]>; // ключ — блок: "Таланты"/"Навыки"/"Знания"
+
+    // Приоритет блоков способностей
+    abilitiesPriority?: {
+        "Таланты": 13 | 9 | 5;
+        "Навыки": 13 | 9 | 5;
+        "Знания": 13 | 9 | 5;
+    };
+
+    // ======================
+    // Остальные поля
+    // ======================
     disciplines?: { key: string; label: string; value?: number }[];
     bioFacts?: { key: string; label: string; value?: number }[];
+
     conscience?: number;
     selfControl?: number;
     courage?: number;
 
     humanityPath?: {
         text: string;
-        dots: number; // 0-10
-        pillar: {
-            text: string;
-            value: number;
-        };
+        dots: number;
+        pillar: { text: string; value: number };
     };
 
     will?: {
-        dots: number; // 0-10
-        squares: number; // 0-10
+        dots: number;
+        squares: number;
     };
 
     bloodPool?: {
-        squares: number[]; // массив из 20, 0 или 1
-        spentLimit: string; // текстовое поле
+        squares: number[];
+        spentLimit: string;
     };
 
     health?: {
-        bruised: number;        // Помят
-        lightWounded: number;   // Легко ранен (-1)
-        wounded: number;        // Ранен (-1)
-        seriouslyWounded: number; // Серьезно ранен (-2)
-        badlyWounded: number;   // Тяжело ранен (-2)
-        veryBad: number;        // Совсем плох (-5)
-        incapacitated: number;  // Невоеспособен
+        bruised: number;
+        lightWounded: number;
+        wounded: number;
+        seriouslyWounded: number;
+        badlyWounded: number;
+        veryBad: number;
+        incapacitated: number;
     };
 
     weaknesses?: {
-        id: number;       // уникальный идентификатор
-        name: string;     // название слабости
-        checked: number;  // 0 или 1
+        id: number;
+        name: string;
+        checked: 0 | 1;
     }[];
 
     merits?: {
-        id: number;       // уникальный идентификатор
-        name: string;     // название
-        cost: string;     // цена
+        id: number;
+        name: string;
+        cost: string;
     }[];
 
     otherParams?: {
-        id: number;        // уникальный идентификатор
-        name: string;      // название поля
-        value: number;     // количество заполненных кружков (0–5)
+        id: number;
+        name: string;
+        value: number;
     }[];
 
     rituals?: {
-        id: number;       // уникальный идентификатор
-        name: string;     // название ритуала
-        level: string;    // уровень ритуала
+        id: number;
+        name: string;
+        level: string;
     }[];
 
     history?: string;
     goals?: string;
-
     description?: string;
+
 
     birthDate?: string;
     visibleAge?: string;
     deathDate?: string;
-
     gender?: string;
     race?: string;
-
     hair?: string;
     eyes?: string;
-
     height?: string;
     weight?: string;
     bodyType?: string;
-
     nationality?: string;
 
-    allies?: {
-        id: number;
-        name: string;
-    }[];
-
-    propertyEquipment?: { id: number; property: string; equipment: string }[];
-
-    combatEncounters?: CombatEncounter[];
-
+    propertyEquipment?: PropertyEquipmentPair[];
     specializations?: SpecializationPair[];
+
+    allies?: Ally[];
+    combatEncounters?: CombatEncounter[];
 }

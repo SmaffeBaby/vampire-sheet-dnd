@@ -1,7 +1,7 @@
 // app/character/[id]/utils/generateCharacterPdf.ts
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { CharacterData } from "../types";
+import { CharacterData, Ally, PropertyEquipmentPair, CombatEncounter } from "../types";
 import DejaVuSans from "./fonts/DejaVuSans"; // base64-шрифт
 
 // ====== Хелпер для секций ======
@@ -75,8 +75,17 @@ export async function generateCharacterPdf(c: CharacterData) {
     // ====== Основная информация ======
     doc.setFontSize(12);
 
+// Получаем текущую дату и время
+    const now = new Date();
+    const formattedDate = `${now.getDate().toString().padStart(2, "0")}.${(now.getMonth() + 1)
+        .toString()
+        .padStart(2, "0")}.${now.getFullYear()} ${now.getHours().toString().padStart(2, "0")}:${now
+        .getMinutes()
+        .toString()
+        .padStart(2, "0")}`;
+
 // Список полей для вывода
-    const mainFields: { label: string; key: keyof CharacterData; x: number; yOffset: number }[] = [
+    const mainFields: { label: string; key?: keyof CharacterData; value?: string; x: number; yOffset: number }[] = [
         { label: "Имя", key: "name", x: 10, yOffset: 0 },
         { label: "Игрок", key: "player", x: 10, yOffset: 6 },
         { label: "Клан", key: "clan", x: 110, yOffset: 0 },
@@ -85,24 +94,41 @@ export async function generateCharacterPdf(c: CharacterData) {
         { label: "Натура", key: "nature", x: 110, yOffset: 12 },
         { label: "Маска", key: "demeanor", x: 10, yOffset: 18 },
         { label: "Амплуа", key: "role", x: 110, yOffset: 18 },
+        { label: "Дата сохранения", value: formattedDate, x: 10, yOffset: 24 }, // новое поле
     ];
 
 // Выводим все поля
     for (const field of mainFields) {
-        const value = c[field.key] ?? "-";
+        // Если есть value в поле (например, дата сохранения), используем его, иначе берём из персонажа по key
+        const value = field.value ?? (field.key ? c[field.key] ?? "-" : "-");
         doc.text(`${field.label}: ${value}`, field.x, y + field.yOffset);
     }
 
 // Смещаем y под блок
-    y += 26; // максимальный yOffset + небольшой отступ
+    y += 46; // максимальный yOffset + небольшой отступ
+
 
 
     y = sectionTitle(doc, "ХАРАКТЕРИСТИКИ", y);
 
+// Берём приоритеты из персонажа с дефолтными значениями
+    const priority = {
+        physical: c.attributePriority?.physical ?? 7,
+        social: c.attributePriority?.social ?? 5,
+        mental: c.attributePriority?.mental ?? 3,
+    };
+
+// Словарь для отображения приоритетов
+    const PRIORITY_LABELS: Record<7 | 5 | 3, string> = {
+        7: "Приоритет",
+        5: "Вторая важность",
+        3: "Третья важность",
+    };
+
     const attributeBlocks = [
         {
+            id: "physical" as const,
             title: "Физические",
-            maxPoints: 7,
             attributes: [
                 { key: "strength", label: "Сила" },
                 { key: "dexterity", label: "Ловкость" },
@@ -110,8 +136,8 @@ export async function generateCharacterPdf(c: CharacterData) {
             ],
         },
         {
+            id: "social" as const,
             title: "Социальные",
-            maxPoints: 5,
             attributes: [
                 { key: "charisma", label: "Обаяние" },
                 { key: "manipulation", label: "Манипуляция" },
@@ -119,8 +145,8 @@ export async function generateCharacterPdf(c: CharacterData) {
             ],
         },
         {
+            id: "mental" as const,
             title: "Ментальные",
-            maxPoints: 3,
             attributes: [
                 { key: "perception", label: "Восприятие" },
                 { key: "intelligence", label: "Интеллект" },
@@ -132,19 +158,29 @@ export async function generateCharacterPdf(c: CharacterData) {
     doc.setFont("DejaVuSans", "normal");
 
     for (const block of attributeBlocks) {
-        const totalUsed = block.attributes.reduce((acc, attr) => acc + Number((c as any)[attr.key] ?? 0), 0);
-        const remaining = block.maxPoints - totalUsed;
+        const maxPoints = priority[block.id]; // теперь точно число
 
-        // Заголовок блока
-        doc.setFont("DejaVuSans", "normal");
+        // Считаем потраченные очки поверх базового 1
+        const base = block.attributes.length;
+        const totalUsed = block.attributes.reduce((acc, attr) => {
+            return acc + ((c as any)[attr.key] ?? 1) - 1;
+        }, 0);
+
+        const remaining = maxPoints - totalUsed;
+
+        // Заголовок блока с приоритетом
+        const priorityLabel = PRIORITY_LABELS[maxPoints as 7 | 5 | 3];
         doc.setFontSize(12);
-        doc.text(`${block.title} (Использовано: ${totalUsed}, Осталось: ${remaining})`, 12, y);
+        doc.text(
+            `${block.title} (${priorityLabel}, Использовано: ${totalUsed}, Осталось: ${remaining})`,
+            12,
+            y
+        );
         y += 6;
 
         // Атрибуты
-        doc.setFont("DejaVuSans", "normal");
         for (const attr of block.attributes) {
-            const val = Number((c as any)[attr.key] ?? 0);
+            const val = Math.max(1, Number((c as any)[attr.key] ?? 1)); // минимум 1
             doc.text(`${attr.label}: ${val}`, 14, y);
             y += 6;
         }
@@ -153,84 +189,115 @@ export async function generateCharacterPdf(c: CharacterData) {
     }
 
 
-    // ====== Способности ======
+
+
+    // ====== СПОСОБНОСТИ ======
     if (c.customAbilities || c.customAbilities === undefined) {
         y = sectionTitle(doc, "СПОСОБНОСТИ", y);
 
-        const abilityBlocks: { title: string; maxPoints: number; keys: string[] }[] = [
-            { title: "Таланты", maxPoints: 13, keys: ["athletics","alertness","brawl","intimidation","oratory","leadership","streetwise","subterfuge","sixthSense","empathy"] },
-            { title: "Навыки", maxPoints: 9, keys: ["drive","stealth","survival","performance","animalHandling","craft","sneak","shooting","fencing","etiquette"] },
-            { title: "Знания", maxPoints: 5, keys: ["humanities","naturalSciences","law","informatics","medicine","occult","politics","investigation","finance","electronics"] },
+        const PAGE_BOTTOM = 280;
+
+        // базовые приоритеты по блокам
+        const defaultPriorities: Record<string, number> = {
+            "Таланты": 13,
+            "Навыки": 9,
+            "Знания": 5,
+        };
+
+        // берём приоритеты из персонажа, если они есть
+        const priorities: Record<string, number> = { ...defaultPriorities, ...c.abilitiesPriority };
+
+        const abilityBlocksBase: { title: string; keys: { key: string; label: string }[] }[] = [
+            {
+                title: "Таланты",
+                keys: [
+                    { key: "athletics", label: "Атлетика" },
+                    { key: "alertness", label: "Бдительность" },
+                    { key: "brawl", label: "Драка" },
+                    { key: "intimidation", label: "Запугивание" },
+                    { key: "oratory", label: "Красноречие" },
+                    { key: "leadership", label: "Лидерство" },
+                    { key: "streetwise", label: "Уличное чутьё" },
+                    { key: "subterfuge", label: "Хитрость" },
+                    { key: "sixthSense", label: "Шестое чувство" },
+                    { key: "empathy", label: "Эмпатия" },
+                ],
+            },
+            {
+                title: "Навыки",
+                keys: [
+                    { key: "drive", label: "Вождение" },
+                    { key: "stealth", label: "Воровство" },
+                    { key: "survival", label: "Выживание" },
+                    { key: "performance", label: "Исполнение" },
+                    { key: "animalHandling", label: "Обращение с животными" },
+                    { key: "craft", label: "Ремесло" },
+                    { key: "sneak", label: "Скрытность" },
+                    { key: "shooting", label: "Стрельба" },
+                    { key: "fencing", label: "Фехтование" },
+                    { key: "etiquette", label: "Этикет" },
+                ],
+            },
+            {
+                title: "Знания",
+                keys: [
+                    { key: "humanities", label: "Гуманитарные науки" },
+                    { key: "naturalSciences", label: "Естественные науки" },
+                    { key: "law", label: "Законы" },
+                    { key: "informatics", label: "Информатика" },
+                    { key: "medicine", label: "Медицина" },
+                    { key: "occult", label: "Оккультизм" },
+                    { key: "politics", label: "Политика" },
+                    { key: "investigation", label: "Расследование" },
+                    { key: "finance", label: "Финансы" },
+                    { key: "electronics", label: "Электроника" },
+                ],
+            },
         ];
 
-        for (const block of abilityBlocks) {
-            const attributes = block.keys
-                .map(key => ({
-                    label: key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase()),
-                    value: (c as any)[key] ?? 0
-                }))
-                .filter(a => a.value !== undefined);
-
-            const customList = c.customAbilities?.[block.title] || [];
-            const totalItems = attributes.length + customList.length;
-
-            // ====== Рассчитываем примерную высоту блока ======
-            let estimatedHeight = 6 + totalItems * 5 + 4; // заголовок + строки + отступ
-
-            // Если это блок Знания — два столбца, высота ~ половина количества
-            if (block.title === "Знания") {
-                estimatedHeight = 6 + Math.ceil(attributes.length / 2) * 5 + customList.length * 5 + 4;
-            }
-
-            // ====== Перенос на новую страницу, если не помещается ======
-            if (y + estimatedHeight > 280) { // нижний предел
+        const drawRow = (label: string, value: number, x: number = 14) => {
+            if (y + 5 > PAGE_BOTTOM) {
                 doc.addPage();
                 y = 10;
             }
+            doc.text(`${label}: ${value}`, x, y);
+            y += 5;
+        };
 
-            // ====== Заголовок блока ======
-            const totalUsed = attributes.reduce((acc, a) => acc + (a.value ?? 0), 0) +
-                (customList.reduce((acc, c) => acc + (c.value ?? 0), 0) ?? 0);
-            const remaining = block.maxPoints - totalUsed;
+        for (const block of abilityBlocksBase) {
+            const maxPoints = priorities[block.title] ?? 0;
+
+            const attributes = block.keys.map(k => ({
+                key: k.key,
+                label: k.label,
+                value: Math.min((c as any)[k.key] ?? 0, 3),
+            }));
+
+            const customList = c.customAbilities?.[block.title] || [];
+
+            const totalUsed =
+                attributes.reduce((acc, a) => acc + a.value, 0) +
+                customList.reduce((acc, cu) => acc + cu.value, 0);
+
+            const remaining = maxPoints - totalUsed;
+
+            // Заголовок блока
             doc.setFont("DejaVuSans", "normal");
             doc.setFontSize(12);
-            doc.text(`${block.title} (Использовано: ${totalUsed}, Осталось: ${remaining})`, 12, y);
+            doc.text(`${block.title} (Макс: ${maxPoints}, Использовано: ${totalUsed}, Осталось: ${remaining})`, 12, y);
             y += 6;
 
-            // ====== Рисуем блок ======
-            if (block.title === "Знания") {
-                const mid = Math.ceil(attributes.length / 2);
-                const left = attributes.slice(0, mid);
-                const right = attributes.slice(mid);
-                const startXLeft = 14;
-                const startXRight = 100;
+            // Рисуем стандартные атрибуты
+            for (const attr of attributes) drawRow(attr.label, attr.value);
 
-                for (let i = 0; i < mid; i++) {
-                    const l = left[i];
-                    const r = right[i];
-                    doc.text(`${l.label}: ${l.value}`, startXLeft, y);
-                    if (r) doc.text(`${r.label}: ${r.value}`, startXRight, y);
-                    y += 5;
-                }
+            // Рисуем кастомные способности
+            for (const custom of customList) drawRow(custom.label, custom.value);
 
-                for (const custom of customList) {
-                    doc.text(`${custom.label}: ${custom.value}`, 14, y);
-                    y += 5;
-                }
-            } else {
-                for (const attr of attributes) {
-                    doc.text(`${attr.label}: ${attr.value}`, 14, y);
-                    y += 5;
-                }
-                for (const custom of customList) {
-                    doc.text(`${custom.label}: ${custom.value}`, 14, y);
-                    y += 5;
-                }
-            }
-
-            y += 4; // отступ после блока
+            y += 4;
         }
     }
+
+
 
 
 
@@ -548,35 +615,39 @@ export async function generateCharacterPdf(c: CharacterData) {
         y = sectionTitle(doc, "СОЮЗНИКИ", y);
         doc.text("", 12, y);
         y += 5;
+
         autoTable(doc, {
             startY: y,
-            body: c.allies.map(a => [a.name]),
+            body: c.allies.map((a: Ally) => [a.name]),
             styles: { font: "DejaVuSans", fontSize: 10 },
             theme: "grid",
             head: [],
             alternateRowStyles: { fillColor: [135, 238, 238] },
         });
+
         y = (doc as any).lastAutoTable.finalY + 5;
     }
 
-    // ====== Property & Equipment ======
+// ====== Property & Equipment ======
     if (c.propertyEquipment?.length) {
         y = sectionTitle(doc, "ИМУЩЕСТВО И СНАРЯЖЕНИЕ", y);
         doc.text("Имущество", 12, y);
         doc.text("Снаряжение", 80, y);
         y += 5;
+
         autoTable(doc, {
             startY: y,
-            body: c.propertyEquipment.map(p => [p.property, p.equipment]),
+            body: c.propertyEquipment.map((p: PropertyEquipmentPair) => [p.property, p.equipment]),
             styles: { font: "DejaVuSans", fontSize: 10 },
             theme: "grid",
             head: [],
             alternateRowStyles: { fillColor: [255, 136, 141] },
         });
+
         y = (doc as any).lastAutoTable.finalY + 5;
     }
 
-    // ====== Combat Encounters ======
+// ====== Combat Encounters ======
     if (c.combatEncounters?.length) {
         y = sectionTitle(doc, "БОЕВЫЕ СТОЛКНОВЕНИЯ", y);
         doc.text("Оружие", 12, y);
@@ -587,17 +658,28 @@ export async function generateCharacterPdf(c: CharacterData) {
         doc.text("Магазин", 165, y);
         doc.text("Размер", 185, y);
         y += 5;
+
         autoTable(doc, {
             startY: y,
-            body: c.combatEncounters.map(e => [
-                e.weapon, e.difficulty, e.damage, e.range, e.speed, e.magazine, e.size
+            body: c.combatEncounters.map((e: CombatEncounter) => [
+                e.weapon,
+                e.difficulty,
+                e.damage,
+                e.range,
+                e.speed,
+                e.magazine,
+                e.size,
             ]),
             styles: { font: "DejaVuSans", fontSize: 10 },
             theme: "grid",
             head: [],
             alternateRowStyles: { fillColor: [135, 238, 238] },
         });
+
+        y = (doc as any).lastAutoTable.finalY + 5;
     }
+
+
 
     // ====== Сохраняем PDF ======
     doc.save(`Vampire_${c.name || "Character"}.pdf`);

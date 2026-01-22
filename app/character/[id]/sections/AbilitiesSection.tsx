@@ -2,15 +2,9 @@
 import { useState, useEffect } from "react";
 import { CharacterData, CustomAbility } from "../types";
 
-interface Attribute {
-    key: keyof CharacterData;
-    label: string;
-}
-
 interface Block {
-    title: string;
-    maxPoints: number;
-    attributes: Attribute[];
+    title: "Таланты" | "Навыки" | "Знания";
+    attributes: { key: keyof CharacterData; label: string }[];
 }
 
 interface AbilitiesSectionProps {
@@ -18,68 +12,87 @@ interface AbilitiesSectionProps {
     updateCharacter: (field: keyof CharacterData | string, value: any) => Promise<void>;
 }
 
+const PRIORITY_OPTIONS: { value: 13 | 9 | 5; label: string }[] = [
+    { value: 13, label: "Приоритет" },
+    { value: 9, label: "Вторая важность" },
+    { value: 5, label: "Третья важность" },
+];
+
 export default function AbilitiesSection({ character, updateCharacter }: AbilitiesSectionProps) {
-    const blocks: Block[] = [
+    // Инициализация приоритетов блоков способностей
+    const [abilitiesPriority, setAbilitiesPriority] = useState<{
+        "Таланты": 13 | 9 | 5;
+        "Навыки": 13 | 9 | 5;
+        "Знания": 13 | 9 | 5;
+    }>(() => ({
+        "Таланты": character.abilitiesPriority?.["Таланты"] ?? 13,
+        "Навыки": character.abilitiesPriority?.["Навыки"] ?? 9,
+        "Знания": character.abilitiesPriority?.["Знания"] ?? 5,
+    }));
+
+    // Состояние для кастомных способностей
+    const [customAbilities, setCustomAbilities] = useState<Record<string, CustomAbility[]>>({});
+
+    useEffect(() => {
+        if (character.customAbilities) setCustomAbilities(character.customAbilities);
+    }, [character.customAbilities]);
+
+    const abilityBlocks: Block[] = [
         {
             title: "Таланты",
-            maxPoints: 13,
             attributes: [
-                { key: "athletics" as keyof CharacterData, label: "Атлетика" },
-                { key: "alertness" as keyof CharacterData, label: "Бдительность" },
-                { key: "brawl" as keyof CharacterData, label: "Драка" },
-                { key: "intimidation" as keyof CharacterData, label: "Запугивание" },
-                { key: "oratory" as keyof CharacterData, label: "Красноречие" },
-                { key: "leadership" as keyof CharacterData, label: "Лидерство" },
-                { key: "streetwise" as keyof CharacterData, label: "Уличное чутьё" },
-                { key: "subterfuge" as keyof CharacterData, label: "Хитрость" },
-                { key: "sixthSense" as keyof CharacterData, label: "Шестое чувство" },
-                { key: "empathy" as keyof CharacterData, label: "Эмпатия" },
+                { key: "athletics", label: "Атлетика" },
+                { key: "alertness", label: "Бдительность" },
+                { key: "brawl", label: "Драка" },
+                { key: "intimidation", label: "Запугивание" },
+                { key: "oratory", label: "Красноречие" },
+                { key: "leadership", label: "Лидерство" },
+                { key: "streetwise", label: "Уличное чутьё" },
+                { key: "subterfuge", label: "Хитрость" },
+                { key: "sixthSense", label: "Шестое чувство" },
+                { key: "empathy", label: "Эмпатия" },
             ],
         },
         {
             title: "Навыки",
-            maxPoints: 9,
             attributes: [
-                { key: "drive" as keyof CharacterData, label: "Вождение" },
-                { key: "stealth" as keyof CharacterData, label: "Воровство" },
-                { key: "survival" as keyof CharacterData, label: "Выживание" },
-                { key: "performance" as keyof CharacterData, label: "Исполнение" },
-                { key: "animalHandling" as keyof CharacterData, label: "Обращение с животными" },
-                { key: "craft" as keyof CharacterData, label: "Ремесло" },
-                { key: "sneak" as keyof CharacterData, label: "Скрытность" },
-                { key: "shooting" as keyof CharacterData, label: "Стрельба" },
-                { key: "fencing" as keyof CharacterData, label: "Фехтование" },
-                { key: "etiquette" as keyof CharacterData, label: "Этикет" },
+                { key: "drive", label: "Вождение" },
+                { key: "stealth", label: "Воровство" },
+                { key: "survival", label: "Выживание" },
+                { key: "performance", label: "Исполнение" },
+                { key: "animalHandling", label: "Обращение с животными" },
+                { key: "craft", label: "Ремесло" },
+                { key: "sneak", label: "Скрытность" },
+                { key: "shooting", label: "Стрельба" },
+                { key: "fencing", label: "Фехтование" },
+                { key: "etiquette", label: "Этикет" },
             ],
         },
         {
             title: "Знания",
-            maxPoints: 5,
             attributes: [
-                { key: "humanities" as keyof CharacterData, label: "Гуманитарные науки" },
-                { key: "naturalSciences" as keyof CharacterData, label: "Естественные науки" },
-                { key: "law" as keyof CharacterData, label: "Законы" },
-                { key: "informatics" as keyof CharacterData, label: "Информатика" },
-                { key: "medicine" as keyof CharacterData, label: "Медицина" },
-                { key: "occult" as keyof CharacterData, label: "Оккультизм" },
-                { key: "politics" as keyof CharacterData, label: "Политика" },
-                { key: "investigation" as keyof CharacterData, label: "Расследование" },
-                { key: "finance" as keyof CharacterData, label: "Финансы" },
-                { key: "electronics" as keyof CharacterData, label: "Электроника" },
+                { key: "humanities", label: "Гуманитарные науки" },
+                { key: "naturalSciences", label: "Естественные науки" },
+                { key: "law", label: "Законы" },
+                { key: "informatics", label: "Информатика" },
+                { key: "medicine", label: "Медицина" },
+                { key: "occult", label: "Оккультизм" },
+                { key: "politics", label: "Политика" },
+                { key: "investigation", label: "Расследование" },
+                { key: "finance", label: "Финансы" },
+                { key: "electronics", label: "Электроника" },
             ],
         },
     ];
 
-    // ---------- state для кастомных способностей ----------
-    const [customAbilities, setCustomAbilities] = useState<Record<string, CustomAbility[]>>({});
+    // Обновление приоритета блока
+    const changePriority = (block: "Таланты" | "Навыки" | "Знания", value: 13 | 9 | 5) => {
+        const newPriority = { ...abilitiesPriority, [block]: value };
+        setAbilitiesPriority(newPriority);
+        updateCharacter("abilitiesPriority", newPriority);
+    };
 
-    // Синхронизируем с пропсом character.customAbilities при загрузке
-    useEffect(() => {
-        if (character.customAbilities) {
-            setCustomAbilities(character.customAbilities);
-        }
-    }, [character.customAbilities]);
-
+    // Обновление кастомных пунктов
     const updateCustom = (blockTitle: string, index: number, newVal: number) => {
         const list = [...(customAbilities[blockTitle] || [])];
         list[index] = { ...list[index], value: newVal };
@@ -89,9 +102,9 @@ export default function AbilitiesSection({ character, updateCharacter }: Abiliti
     };
 
     const handleAddCustom = (blockTitle: string) => {
-        const newLabel = prompt("Название нового пункта");
-        if (!newLabel) return;
-        const newCustom: CustomAbility = { label: newLabel, value: 0 };
+        const label = prompt("Название нового пункта");
+        if (!label) return;
+        const newCustom: CustomAbility = { label, value: 0 };
         const updated = { ...customAbilities, [blockTitle]: [...(customAbilities[blockTitle] || []), newCustom] };
         setCustomAbilities(updated);
         updateCharacter("customAbilities", updated);
@@ -105,91 +118,110 @@ export default function AbilitiesSection({ character, updateCharacter }: Abiliti
         updateCharacter("customAbilities", updated);
     };
 
-    const renderAbilities = (block: Block) => {
-        const totalUsed =
-            block.attributes.reduce((acc, a) => acc + (character[a.key] as number || 0), 0) +
-            (customAbilities[block.title]?.reduce((acc, c) => acc + (c.value || 0), 0) || 0);
-
-        const remaining = block.maxPoints - totalUsed;
-
-        return (
-            <div key={block.title} className="mb-6">
-                <h3 className="font-semibold mb-2">
-                    {block.title} (Использовано: {totalUsed}, Осталось: {remaining})
-                </h3>
-
-                <div className="space-y-2">
-                    {block.attributes.map((attr) => {
-                        const val = character[attr.key] as number || 0;
-                        return (
-                            <div key={attr.key} className="flex items-center gap-2">
-                                <label className="w-40">{attr.label}:</label>
-                                <div className="flex gap-1">
-                                    {[...Array(5)].map((_, i) => (
-                                        <div
-                                            key={i}
-                                            onClick={() => {
-                                                let newVal = i + 1;
-                                                if (val === newVal) newVal = 0;
-                                                const delta = newVal - val;
-                                                if (delta > 0 && totalUsed + delta > block.maxPoints) return;
-                                                updateCharacter(attr.key, newVal);
-                                            }}
-                                            className={`w-6 h-6 rounded-full cursor-pointer border border-gray-500 ${
-                                                i < val ? "bg-green-500" : "bg-gray-700"
-                                            }`}
-                                        />
-                                    ))}
-                                </div>
-                            </div>
-                        );
-                    })}
-
-                    {/* Кастомные пункты */}
-                    {(customAbilities[block.title] || []).map((c, idx) => (
-                        <div key={`custom-${idx}`} className="flex items-center gap-2">
-                            <label className="w-40">{c.label}:</label>
-                            <div className="flex gap-1">
-                                {[...Array(5)].map((_, i) => (
-                                    <div
-                                        key={i}
-                                        onClick={() => {
-                                            let newVal = i + 1;
-                                            if (c.value === newVal) newVal = 0;
-                                            const delta = newVal - c.value;
-                                            if (delta > 0 && totalUsed + delta > block.maxPoints) return;
-                                            updateCustom(block.title, idx, newVal);
-                                        }}
-                                        className={`w-6 h-6 rounded-full cursor-pointer border border-gray-500 ${
-                                            i < c.value ? "bg-blue-500" : "bg-gray-700"
-                                        }`}
-                                    />
-                                ))}
-                            </div>
-                            <button
-                                className="ml-2 px-2 py-1 bg-red-600 rounded hover:bg-red-700 text-white"
-                                onClick={() => handleRemoveCustom(block.title, idx)}
-                            >
-                                Удалить
-                            </button>
-                        </div>
-                    ))}
-
-                    <button
-                        className="mt-2 px-3 py-1 bg-green-600 rounded hover:bg-green-700 text-white"
-                        onClick={() => handleAddCustom(block.title)}
-                    >
-                        Добавить пункт
-                    </button>
-                </div>
-            </div>
-        );
-    };
-
     return (
         <section className="bg-gray-800 p-6 rounded-lg shadow-lg max-w-3xl mx-auto mt-6 space-y-4">
             <h2 className="text-2xl font-semibold mb-4">Способности</h2>
-            {blocks.map(renderAbilities)}
+
+            {abilityBlocks.map((block) => {
+                const maxPoints = abilitiesPriority[block.title];
+                const totalUsed =
+                    block.attributes.reduce((acc, a) => acc + (Number(character[a.key] ?? 0)), 0) +
+                    (customAbilities[block.title]?.reduce((acc, c) => acc + Number(c.value ?? 0), 0) || 0);
+                const remaining = maxPoints - totalUsed;
+
+                return (
+                    <div key={block.title} className="mb-6">
+                        <div className="flex items-center justify-between mb-2">
+                            <h3 className="font-semibold">
+                                {block.title} (Использовано: {totalUsed}, Осталось: {remaining})
+                            </h3>
+                            <select
+                                value={maxPoints}
+                                onChange={(e) => changePriority(block.title, Number(e.target.value) as 13 | 9 | 5)}
+                                className="bg-gray-700 border border-gray-600 rounded px-2 py-1"
+                            >
+                                {PRIORITY_OPTIONS.map((p) => (
+                                    <option key={p.value} value={p.value}>
+                                        {p.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="space-y-2">
+                            {block.attributes.map((attr) => {
+                                const val = Number(character[attr.key] ?? 0);
+                                return (
+                                    <div key={attr.key} className="flex items-center gap-2">
+                                        <label className="w-40">{attr.label}:</label>
+                                        <div className="flex gap-1">
+                                            {[...Array(5)].map((_, i) => {
+                                                const circleValue = i + 1 > 3 ? 3 : i + 1;
+                                                return (
+                                                    <div
+                                                        key={i}
+                                                        onClick={() => {
+                                                            let valToSet = circleValue;
+                                                            if (val === valToSet) valToSet = 0;
+                                                            const delta = valToSet - val;
+                                                            if (delta > 0 && totalUsed + delta > maxPoints) return;
+                                                            updateCharacter(attr.key, valToSet);
+                                                        }}
+                                                        className={`w-6 h-6 rounded-full cursor-pointer border border-gray-500 ${
+                                                            i < val ? "bg-green-500" : "bg-gray-700"
+                                                        }`}
+                                                    />
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+
+                            {(customAbilities[block.title] || []).map((c, idx) => {
+                                const val = c.value;
+                                return (
+                                    <div key={idx} className="flex items-center gap-2">
+                                        <label className="w-40">{c.label}:</label>
+                                        <div className="flex gap-1">
+                                            {[...Array(5)].map((_, i) => {
+                                                let valToSet = i + 1 > 3 ? 3 : i + 1;
+                                                return (
+                                                    <div
+                                                        key={i}
+                                                        onClick={() => {
+                                                            if (val === valToSet) valToSet = 0;
+                                                            const delta = valToSet - val;
+                                                            if (delta > 0 && totalUsed + delta > maxPoints) return;
+                                                            updateCustom(block.title, idx, valToSet);
+                                                        }}
+                                                        className={`w-6 h-6 rounded-full cursor-pointer border border-gray-500 ${
+                                                            i < val ? "bg-blue-500" : "bg-gray-700"
+                                                        }`}
+                                                    />
+                                                );
+                                            })}
+                                        </div>
+                                        <button
+                                            className="ml-2 px-2 py-1 bg-red-600 rounded hover:bg-red-700 text-white"
+                                            onClick={() => handleRemoveCustom(block.title, idx)}
+                                        >
+                                            Удалить
+                                        </button>
+                                    </div>
+                                );
+                            })}
+
+                            <button
+                                className="mt-2 px-3 py-1 bg-green-600 rounded hover:bg-green-700 text-white"
+                                onClick={() => handleAddCustom(block.title)}
+                            >
+                                Добавить пункт
+                            </button>
+                        </div>
+                    </div>
+                );
+            })}
         </section>
     );
 }
